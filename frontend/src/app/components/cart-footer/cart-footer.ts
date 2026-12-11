@@ -21,9 +21,12 @@ export class CartFooterComponent {
   verTicket() {
     // ABRIMOS LA VENTANA DEL CARRITO
     this.dialog.open(CartDetailComponent, {
-      width: '95vw', // Que ocupe casi todo el ancho del celular
-      maxWidth: '400px',
-      maxHeight: '90vh' // Que sea alto
+      width: 'calc(100vw - 32px)',
+      maxWidth: '760px',
+      maxHeight: 'calc(100dvh - 24px)',
+      panelClass: 'checkout-dialog-panel',
+      autoFocus: false,
+      restoreFocus: true
     });
   }
 }

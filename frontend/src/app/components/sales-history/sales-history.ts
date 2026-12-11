@@ -34,6 +34,8 @@ interface SaleDetail {
   cantidad: number;
   precio_unitario: number;
   subtotal: number;
+  employee_id?: string | null;
+  employee_name?: string | null;
 }
 
 @Component({
@@ -208,6 +210,7 @@ export class SalesHistoryComponent implements OnInit {
           cliente: resp.sale.client_nombre,
           identificacion: resp.sale.client_cedula,
           total: Number(resp.sale.total),
+          tipoPago: resp.sale.metodo_pago || 'EFECTIVO',
           
           taxRate: tasaSegura, // ✅ Ahora sí enviamos el 0 real
 
@@ -220,7 +223,8 @@ export class SalesHistoryComponent implements OnInit {
              nombre: d.nombre_producto,
              cantidad: d.cantidad,
              precio: Number(d.precio_unitario),
-             subtotal: Number(d.subtotal)
+             subtotal: Number(d.subtotal),
+             profesional: d.employee_name || undefined
           }))
         };
 
@@ -228,7 +232,10 @@ export class SalesHistoryComponent implements OnInit {
 
         this.dialog.open(TicketDialogComponent, {
           data: dataParaTicket,
-          width: '400px',
+          width: '340px',
+          maxWidth: 'calc(100vw - 20px)',
+          maxHeight: 'calc(100dvh - 20px)',
+          panelClass: 'ticket-dialog-panel',
           disableClose: false
         });
       },

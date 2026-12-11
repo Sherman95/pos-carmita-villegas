@@ -34,6 +34,27 @@ interface DetailRow {
   cantidad: number;
   subtotal: number;
   item_tipo?: string | null;
+  employee_id?: string | null;
+  employee_name?: string | null;
+}
+
+interface TopProfessionalRow {
+  employeeId: string;
+  employeeName: string;
+  totalAmount: number;
+  serviceLines: number;
+  quantityTotal: number;
+  avgServiceValue: number;
+  services: ProfessionalServiceRow[];
+}
+
+interface ProfessionalServiceRow {
+  serviceId: string;
+  serviceName: string;
+  serviceLines: number;
+  quantityTotal: number;
+  totalAmount: number;
+  avgUnitValue: number;
 }
 
 interface TopClientRow {
@@ -95,6 +116,8 @@ export class TopAnalyticsComponent implements OnInit {
   salesRows = signal<SaleRow[]>([]);
   topClientsRaw = signal<TopClientRow[]>([]);
   topServicesRaw = signal<TopServiceRow[]>([]);
+  topProfessionalsRaw = signal<TopProfessionalRow[]>([]);
+  selectedProfessionalId = signal<string | null>(null);
 
   totals = computed(() => {
     const sales = this.salesRows();
@@ -103,7 +126,8 @@ export class TopAnalyticsComponent implements OnInit {
       salesCount: sales.length,
       totalSalesAmount,
       uniqueClients: this.topClientsRaw().length,
-      uniqueServices: this.topServicesRaw().length
+      uniqueServices: this.topServicesRaw().length,
+      uniqueProfessionals: this.topProfessionalsRaw().length
     };
   });
 
@@ -121,6 +145,15 @@ export class TopAnalyticsComponent implements OnInit {
     const rows = [...this.topServicesRaw()];
     rows.sort((a, b) => mode === 'amount' ? b.totalAmount - a.totalAmount : b.ordersCount - a.ordersCount);
     return rows.slice(0, maxRows);
+  });
+
+  topProfessionals = computed(() =>
+    [...this.topProfessionalsRaw()].sort((a, b) => b.totalAmount - a.totalAmount).slice(0, this.limit())
+  );
+
+  selectedProfessional = computed(() => {
+    const id = this.selectedProfessionalId();
+    return id ? this.topProfessionalsRaw().find((row) => row.employeeId === id) || null : null;
   });
 
   ngOnInit(): void {
@@ -143,6 +176,7 @@ export class TopAnalyticsComponent implements OnInit {
       if (!normalizedSales.length) {
         this.topClientsRaw.set([]);
         this.topServicesRaw.set([]);
+        this.topProfessionalsRaw.set([]);
         this.loading.set(false);
         return;
       }
@@ -157,10 +191,16 @@ export class TopAnalyticsComponent implements OnInit {
 
       this.topClientsRaw.set(this.buildTopClients(normalizedSales, detailsBySale));
       this.topServicesRaw.set(this.buildTopServices(normalizedSales, detailsBySale));
+      this.topProfessionalsRaw.set(this.buildTopProfessionals(detailsBySale));
+      if (this.selectedProfessionalId() && !this.selectedProfessional()) {
+        this.selectedProfessionalId.set(null);
+      }
     } catch (error: any) {
       this.salesRows.set([]);
       this.topClientsRaw.set([]);
       this.topServicesRaw.set([]);
+      this.topProfessionalsRaw.set([]);
+      this.selectedProfessionalId.set(null);
       this.errorMessage.set(error?.error?.error || 'No se pudo calcular la analítica. Intenta nuevamente.');
     } finally {
       this.loading.set(false);
@@ -243,6 +283,58 @@ export class TopAnalyticsComponent implements OnInit {
         avgUnitValue: row.quantityTotal > 0 ? row.totalAmount / row.quantityTotal : 0
       };
     });
+  }
+
+  private buildTopProfessionals(detailsBySale: Map<string, DetailRow[]>): TopProfessionalRow[] {
+    const map = new Map<string, TopProfessionalRow>();
+    for (const details of detailsBySale.values()) {
+      for (const detail of details) {
+        if (detail.item_tipo !== 'SERVICIO' || !detail.employee_id) continue;
+        const employeeId = String(detail.employee_id);
+        if (!map.has(employeeId)) {
+          map.set(employeeId, {
+            employeeId,
+            employeeName: detail.employee_name || 'Profesional sin nombre',
+            totalAmount: 0,
+            serviceLines: 0,
+            quantityTotal: 0,
+            avgServiceValue: 0,
+            services: []
+          });
+        }
+        const row = map.get(employeeId)!;
+        row.totalAmount += Number(detail.subtotal || 0);
+        row.serviceLines += 1;
+        row.quantityTotal += Number(detail.cantidad || 0);
+        row.avgServiceValue = row.quantityTotal > 0 ? row.totalAmount / row.quantityTotal : 0;
+
+        const serviceId = String(detail.item_id || detail.id || detail.nombre_producto);
+        let service = row.services.find((item) => item.serviceId === serviceId);
+        if (!service) {
+          service = {
+            serviceId,
+            serviceName: detail.nombre_producto,
+            serviceLines: 0,
+            quantityTotal: 0,
+            totalAmount: 0,
+            avgUnitValue: 0
+          };
+          row.services.push(service);
+        }
+        service.serviceLines += 1;
+        service.quantityTotal += Number(detail.cantidad || 0);
+        service.totalAmount += Number(detail.subtotal || 0);
+        service.avgUnitValue = service.quantityTotal > 0 ? service.totalAmount / service.quantityTotal : 0;
+      }
+    }
+    return [...map.values()].map((row) => ({
+      ...row,
+      services: [...row.services].sort((a, b) => b.totalAmount - a.totalAmount)
+    }));
+  }
+
+  toggleProfessionalDetail(employeeId: string): void {
+    this.selectedProfessionalId.update((current) => current === employeeId ? null : employeeId);
   }
 
   private getRangeParams(period: Period, customFrom: Date | null, customTo: Date | null) {

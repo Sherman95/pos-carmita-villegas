@@ -75,6 +75,10 @@
         <span class="kpi-label">Servicios únicos</span>
         <span class="kpi-value">{{ totals().uniqueServices }}</span>
       </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Profesionales</span>
+        <span class="kpi-value">{{ totals().uniqueProfessionals }}</span>
+      </div>
     </div>
   }
 
@@ -179,6 +183,76 @@
               <mat-icon>room_service</mat-icon>
               <p>Sin datos de servicios para este rango.</p>
             </div>
+          }
+        </div>
+      </mat-tab>
+      <mat-tab label="Equipo">
+        <div class="tab-content">
+          @if (topProfessionals().length > 0) {
+            <div class="table-wrap">
+              <table class="analytics-table professional-table">
+                <thead><tr><th>#</th><th>Profesional</th><th>Facturado</th><th>Servicios</th><th>Cantidad</th><th>Valor promedio</th><th>Detalle</th></tr></thead>
+                <tbody>
+                  @for (row of topProfessionals(); track row.employeeId; let i = $index) {
+                    <tr>
+                      <td data-label="Posición"><span class="rank">{{ i + 1 }}</span></td>
+                      <td data-label="Profesional" class="primary-cell">{{ row.employeeName }}</td>
+                      <td data-label="Facturado">{{ row.totalAmount | currency }}</td>
+                      <td data-label="Servicios">{{ row.serviceLines }}</td>
+                      <td data-label="Cantidad">{{ row.quantityTotal }}</td>
+                      <td data-label="Valor promedio">{{ row.avgServiceValue | currency }}</td>
+                      <td data-label="Detalle" class="detail-action">
+                        <button mat-stroked-button type="button" (click)="toggleProfessionalDetail(row.employeeId)">
+                          <mat-icon>{{ selectedProfessionalId() === row.employeeId ? 'expand_less' : 'visibility' }}</mat-icon>
+                          {{ selectedProfessionalId() === row.employeeId ? 'Ocultar' : 'Ver trabajo' }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (selectedProfessional(); as professional) {
+              <section class="professional-breakdown fade-in" aria-live="polite">
+                <div class="breakdown-header">
+                  <div class="professional-avatar">{{ professional.employeeName.charAt(0) }}</div>
+                  <div>
+                    <span class="eyebrow">Detalle individual</span>
+                    <h3>{{ professional.employeeName }}</h3>
+                    <p>Servicios registrados dentro del periodo seleccionado.</p>
+                  </div>
+                  <button mat-icon-button type="button" aria-label="Cerrar detalle" (click)="toggleProfessionalDetail(professional.employeeId)">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+
+                <div class="breakdown-kpis">
+                  <div><span>Facturación bruta</span><strong>{{ professional.totalAmount | currency }}</strong></div>
+                  <div><span>Servicios realizados</span><strong>{{ professional.quantityTotal }}</strong></div>
+                  <div><span>Tipos de servicio</span><strong>{{ professional.services.length }}</strong></div>
+                  <div><span>Valor promedio</span><strong>{{ professional.avgServiceValue | currency }}</strong></div>
+                </div>
+
+                <div class="service-breakdown-list">
+                  @for (service of professional.services; track service.serviceId) {
+                    <article class="service-breakdown-row">
+                      <div class="service-mark"><mat-icon>spa</mat-icon></div>
+                      <div class="service-copy">
+                        <strong>{{ service.serviceName }}</strong>
+                        <span>{{ service.quantityTotal }} realizado(s) · {{ service.serviceLines }} registro(s)</span>
+                      </div>
+                      <div class="service-money">
+                        <strong>{{ service.totalAmount | currency }}</strong>
+                        <span>Prom. {{ service.avgUnitValue | currency }}</span>
+                      </div>
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+            <p class="table-note">Facturado corresponde a servicios vendidos en el periodo; no representa comisión ni utilidad.</p>
+          } @else {
+            <div class="no-data"><mat-icon>badge</mat-icon><p>Sin servicios atribuidos a profesionales en este rango.</p></div>
           }
         </div>
       </mat-tab>

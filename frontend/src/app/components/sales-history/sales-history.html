@@ -129,6 +129,7 @@
                       @for (d of saleDetails()[sale.id]; track d.id) {
                         <div class="detail-row">
                           <span class="prod">{{ d.nombre_producto }}</span>
+                          @if (d.employee_name) { <span class="professional-detail"><mat-icon>badge</mat-icon>{{ d.employee_name }}</span> }
                           <span class="qty">x{{ d.cantidad }}</span>
                           <span class="price">${{ d.subtotal | number:'1.2-2' }}</span>
                         </div>

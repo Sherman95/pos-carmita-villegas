@@ -15,9 +15,11 @@ export interface CartItem {
   precioVenta: number;
   cantidad: number;
   subtotal: number;
+  employee_id?: string | null;
+  employee_name?: string | null;
 }
 
-const ID_CONSUMIDOR_FINAL = '51ba64a6-8b6a-4a4b-a70e-1f4042c1f32d';
+export const ANONYMOUS_CLIENT_ID = 'anon';
 
 @Injectable({
   providedIn: 'root'
@@ -31,7 +33,7 @@ export class CartService {
   items = signal<CartItem[]>([]);
 
   private defaultClient: Client = {
-    id: ID_CONSUMIDOR_FINAL,
+    id: ANONYMOUS_CLIENT_ID,
     nombre: 'Consumidor Final',
     cedula: '9999999999',
     direccion: 'S/D',
@@ -42,7 +44,7 @@ export class CartService {
   cliente = signal<Client | null>(this.defaultClient);
 
   constructor() {
-    console.log('🚀 Carrito listo con Consumidor Final:', ID_CONSUMIDOR_FINAL);
+    console.log('🚀 Carrito listo con Consumidor Final');
   }
 
   // --- CÁLCULOS (COMPUTED) ---
@@ -83,7 +85,7 @@ export class CartService {
   // --- LÓGICA DE VENTA (Renombrada a 'checkout' para coincidir con el componente) ---
   
   checkout(
-    clientId: string, 
+    clientId: string | null,
     tipoPago: string, 
     taxRate: number, 
     abonoInicial: number = 0,
@@ -91,14 +93,16 @@ export class CartService {
   ) {
     
     // ⛔ REGLA DE ORO: BLOQUEO DE CRÉDITO ANÓNIMO
-    if (tipoPago === 'CREDITO' && clientId === ID_CONSUMIDOR_FINAL) {
+    if (tipoPago === 'CREDITO' && (!clientId || clientId === ANONYMOUS_CLIENT_ID)) {
       throw new Error('NO_CREDIT_CF'); 
     }
 
     const payload = {
       items: this.items(),
       total: Number((this.total() * (1 + taxRate)).toFixed(2)),
-      client_id: clientId,
+      // El backend resuelve el registro real de Consumidor Final en cada BD.
+      // No enviamos un UUID fijo porque cambia entre local y producción.
+      client_id: !clientId || clientId === ANONYMOUS_CLIENT_ID ? null : clientId,
       tax_rate: taxRate,
       
       // 👇 CAMPOS IMPORTANTES QUE AHORA EL BACKEND ESPERA
@@ -118,13 +122,14 @@ export class CartService {
     this.cliente.set(c);
   }
 
-  agregar(producto: Item, precioFinal: number) {
+  agregar(producto: Item, precioFinal: number, professional?: { id: string; nombre: string } | null) {
     const precioVenta = Number(precioFinal);
     const precioProducto = Number(producto.precio);
     const precioValido = Number.isFinite(precioVenta) ? precioVenta : (Number.isFinite(precioProducto) ? precioProducto : 0);
 
     const itemsActuales = this.items();
-    const existe = itemsActuales.find(i => i.item.id === producto.id && i.precioVenta === precioValido);
+    const employeeId = professional?.id ? String(professional.id) : null;
+    const existe = itemsActuales.find(i => i.item.id === producto.id && i.precioVenta === precioValido && (i.employee_id || null) === employeeId);
 
     if (existe) {
       existe.cantidad++;
@@ -135,7 +140,9 @@ export class CartService {
         item: producto,
         precioVenta: precioValido,
         cantidad: 1,
-        subtotal: precioValido
+        subtotal: precioValido,
+        employee_id: employeeId,
+        employee_name: professional?.nombre || null
       };
       this.items.set([...itemsActuales, nuevoItem]);
     }

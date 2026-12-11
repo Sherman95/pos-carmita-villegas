@@ -17,23 +17,34 @@
       </div>
     </div>
 
-    <div class="price-input-wrapper">
-      <mat-form-field appearance="outline" class="huge-input">
-        <mat-label>Precio Final</mat-label>
-        <span matPrefix class="currency">$</span>
-        <input matInput 
-               type="number" 
-               [(ngModel)]="precioFinal" 
-               (focus)="$event.target.select()"
-               cdkFocusInitial> </mat-form-field>
+    <div class="entry-grid">
+      <div class="price-input-wrapper">
+        <mat-form-field appearance="outline" class="huge-input">
+          <mat-label>Precio final</mat-label>
+          <span matPrefix class="currency">$</span>
+          <input matInput type="number" min="0" step="0.01" inputmode="decimal"
+                 [(ngModel)]="precioFinal" (focus)="$event.target.select()" cdkFocusInitial>
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" class="professional-field">
+        <mat-label>Realizado por</mat-label>
+        <mat-icon matPrefix>badge</mat-icon>
+        <mat-select [(ngModel)]="employeeId" [disabled]="loadingEmployees()" aria-label="Profesional que realizó el servicio">
+          @for (employee of employees(); track employee.id) {
+            <mat-option [value]="employee.id">{{ employee.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (employeesError()) { <mat-hint class="field-error">{{ employeesError() }}</mat-hint> }
+      </mat-form-field>
     </div>
+    <p class="professional-help"><mat-icon>info</mat-icon> Esta profesional aparecerá en el historial y los reportes.</p>
 
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="dialog-actions">
-    <button mat-button (click)="cancelar()" class="btn-cancel">CANCELAR</button>
-    <button mat-flat-button class="btn-confirm" (click)="confirmar()">
-      AGREGAR AHORA
+    <button mat-stroked-button (click)="cancelar()" class="btn-cancel">Cancelar</button>
+    <button mat-flat-button class="btn-confirm" (click)="confirmar()" [disabled]="!employeeId || loadingEmployees()">
+      Agregar a la venta
       <mat-icon iconPositionEnd>check</mat-icon>
     </button>
   </mat-dialog-actions>

@@ -1,11 +1,19 @@
 <div class="cart-container">
 
+  @if (actionNotice(); as notice) {
+    <div class="action-notice" [class]="'action-notice ' + notice.icon" role="status" aria-live="assertive">
+      <mat-icon>{{ noticeIcon(notice.icon) }}</mat-icon>
+      <div><strong>{{ notice.title }}</strong>@if (notice.text) { <span>{{ notice.text }}</span> }</div>
+      <button type="button" mat-icon-button (click)="actionNotice.set(null)" aria-label="Cerrar aviso"><mat-icon>close</mat-icon></button>
+    </div>
+  }
+
   <div class="cart-header">
     <div class="header-info">
-      <h2>Resumen de Cuenta 🧾</h2>
+      <h2 id="checkout-title">Resumen de cuenta</h2>
       <p>Revisa los ítems y el cliente</p>
     </div>
-    <button mat-icon-button class="close-btn" (click)="cerrar()">
+    <button mat-icon-button class="close-btn" (click)="cerrar()" aria-label="Cerrar resumen de cuenta">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -66,13 +74,16 @@
       } @else {
         @for (linea of cartService.items(); track $index) {
           <div class="cart-item">
-            <button mat-icon-button color="warn" class="btn-delete" (click)="eliminar($index)">
+            <button mat-icon-button color="warn" class="btn-delete" (click)="eliminar($index)" [attr.aria-label]="'Quitar ' + linea.item.nombre">
               <mat-icon>delete_outline</mat-icon>
             </button>
             <div class="qty-badge">x{{ linea.cantidad }}</div>
             <div class="item-desc">
               <div class="name">{{ linea.item.nombre }}</div>
               <div class="unit">${{ linea.precioVenta }}</div>
+              @if (linea.employee_name) {
+                <div class="professional"><mat-icon>badge</mat-icon>{{ linea.employee_name }}</div>
+              }
             </div>
             <div class="item-total">${{ linea.subtotal | number:'1.2-2' }}</div>
           </div>
@@ -91,23 +102,26 @@
         <button mat-flat-button 
                 class="mini-btn"
                 [class.active-efectivo]="selectedPayment === 'EFECTIVO'"
+                [attr.aria-pressed]="selectedPayment === 'EFECTIVO'"
                 (click)="setMetodo('EFECTIVO')">
-          <mat-icon>payments</mat-icon> Efectivo
+          <mat-icon>payments</mat-icon><span>Efectivo</span>
         </button>
         
         <button mat-flat-button 
                 class="mini-btn"
                 [class.active-transfer]="selectedPayment === 'TRANSFERENCIA'"
+                [attr.aria-pressed]="selectedPayment === 'TRANSFERENCIA'"
                 (click)="setMetodo('TRANSFERENCIA')">
-          <mat-icon>account_balance</mat-icon> Transferencia
+          <mat-icon>account_balance</mat-icon><span>Transferencia</span>
         </button>
         
         <button mat-flat-button 
                 class="mini-btn"
                 [class.active-credit]="selectedPayment === 'CREDITO'"
-                [disabled]="selectedClientId() === '51ba64a6-8b6a-4a4b-a70e-1f4042c1f32d'"
+                [attr.aria-pressed]="selectedPayment === 'CREDITO'"
+                [disabled]="isFinalConsumerSelected()"
                 (click)="setMetodo('CREDITO')">
-          <mat-icon>history_edu</mat-icon> Crédito
+          <mat-icon>history_edu</mat-icon><span>Crédito</span>
         </button>
       </div>
   
@@ -117,7 +131,7 @@
            
            <div class="input-wrapper">
              <span class="currency">$</span>
-             <input type="number" [(ngModel)]="abonoAmount" placeholder="0.00" class="native-input">
+             <input type="number" min="0" [max]="grandTotal()" step="0.01" [(ngModel)]="abonoAmount" placeholder="0.00" class="native-input" aria-label="Abono inicial">
            </div>
   
            <div class="debt-info">
@@ -129,14 +143,14 @@
     </div>
   
     <div class="totals-compact">
-      <div class="grand-total">
+      <div class="grand-total" aria-live="polite">
         <span>TOTAL:</span>
         <span class="amount">${{ grandTotal() | number:'1.2-2' }}</span>
       </div>
       
       <button mat-flat-button color="primary" class="btn-cobrar-compact" 
               (click)="cobrar()" [disabled]="cartService.items().length === 0 || isCharging()">
-        COBRAR <mat-icon iconPositionEnd>check</mat-icon>
+        {{ isCharging() ? 'PROCESANDO...' : 'COBRAR' }} <mat-icon iconPositionEnd>{{ isCharging() ? 'hourglass_top' : 'check' }}</mat-icon>
       </button>
     </div>
   

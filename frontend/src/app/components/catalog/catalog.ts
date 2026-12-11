@@ -160,19 +160,22 @@ export class CatalogComponent implements OnInit {
 
   abrirDialogoPrecio(item: Item) {
     const dialogRef = this.dialog.open(PriceDialogComponent, {
-      width: '300px',
+      width: '560px',
+      maxWidth: 'calc(100vw - 24px)',
+      maxHeight: 'calc(100dvh - 24px)',
+      panelClass: 'price-dialog-panel',
       data: { nombre: item.nombre, precioBase: item.precio }
     });
 
-    dialogRef.afterClosed().subscribe((nuevoPrecio: number) => {
-      if (nuevoPrecio !== undefined) {
-        this.agregarAlCarrito(item, nuevoPrecio);
+    dialogRef.afterClosed().subscribe((result?: { precioFinal: number; employeeId: string; employeeName: string }) => {
+      if (result) {
+        this.agregarAlCarrito(item, result.precioFinal, { id: result.employeeId, nombre: result.employeeName });
       }
     });
   }
 
-  agregarAlCarrito(item: Item, precioFinal: number) {
-    this.cartService.agregar(item, precioFinal);
+  agregarAlCarrito(item: Item, precioFinal: number, professional?: { id: string; nombre: string } | null) {
+    this.cartService.agregar(item, precioFinal, professional);
   }
 
   private openDialog() {

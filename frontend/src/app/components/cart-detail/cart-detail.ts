@@ -12,16 +12,11 @@ import { MatDividerModule } from '@angular/material/divider';
 
 // SERVICIOS
 import { ClientsService, Client } from '../../services/clients.service';
-import { CartService, TipoPago } from '../../services/cart.service'; 
+import { ANONYMOUS_CLIENT_ID, CartService, TipoPago } from '../../services/cart.service';
 import { SettingsService } from '../../services/settings.service';
 
 // COMPONENTES Y LIBRERÍAS
 import { TicketDialogComponent, TicketData } from '../ticket-dialog/ticket-dialog';
-import Swal from 'sweetalert2'; 
-
-// ID FIJO DE CONSUMIDOR FINAL (Mismo de la BD)
-const ID_CONSUMIDOR_FINAL = '51ba64a6-8b6a-4a4b-a70e-1f4042c1f32d';
-
 @Component({
   selector: 'app-cart-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +51,8 @@ export class CartDetailComponent implements OnInit {
   selectedPayment: TipoPago = 'EFECTIVO'; 
   abonoAmount: number = 0; 
   isCharging = signal(false);
+  actionNotice = signal<{ icon: 'error' | 'warning' | 'info'; title: string; text?: string } | null>(null);
+  private actionNoticeTimer?: number;
   private saleOperationId = crypto.randomUUID();
 
   // COMPUTADAS
@@ -76,10 +73,11 @@ export class CartDetailComponent implements OnInit {
 
   clienteLabel = computed(() => {
     const id = this.selectedClientId();
-    if (!id || id === 'anon' || id === ID_CONSUMIDOR_FINAL) return 'Consumidor Final';
+    if (this.isFinalConsumer(id)) return 'Consumidor Final';
     const client = this.clients().find((c) => c.id === id);
     return client ? client.nombre : 'Cliente seleccionado';
   });
+  isFinalConsumerSelected = computed(() => this.isFinalConsumer(this.selectedClientId()));
 
   constructor(public dialogRef: MatDialogRef<CartDetailComponent>) {}
 
@@ -89,7 +87,7 @@ export class CartDetailComponent implements OnInit {
     
     // Si es null o temp-id, asumimos Consumidor Final
     if (!cid || cid === 'temp-id') {
-        this.selectedClientId.set(ID_CONSUMIDOR_FINAL);
+        this.selectedClientId.set(ANONYMOUS_CLIENT_ID);
     } else {
         this.selectedClientId.set(cid);
     }
@@ -109,7 +107,7 @@ export class CartDetailComponent implements OnInit {
 
   inicializarTextoBuscador() {
     const currentId = this.selectedClientId();
-    if (currentId === ID_CONSUMIDOR_FINAL || currentId === 'anon') {
+    if (this.isFinalConsumer(currentId)) {
       this.searchText.set('Consumidor Final');
     } else {
       const client = this.clients().find(c => c.id === currentId);
@@ -120,8 +118,8 @@ export class CartDetailComponent implements OnInit {
   onOptionSelected(event: any) {
     const selectedValue = event.option.value; 
     
-    if (selectedValue === 'anon' || selectedValue.id === ID_CONSUMIDOR_FINAL) {
-      this.selectedClientId.set(ID_CONSUMIDOR_FINAL);
+    if (selectedValue === ANONYMOUS_CLIENT_ID || this.isFinalConsumer(selectedValue?.id)) {
+      this.selectedClientId.set(ANONYMOUS_CLIENT_ID);
       this.cartService.setCliente(null);
       this.searchText.set('Consumidor Final');
       
@@ -156,24 +154,36 @@ export class CartDetailComponent implements OnInit {
     if (this.isCharging()) return;
     // 0. Validar carrito vacío
     if (this.cartService.totalValue <= 0) { // Usamos el getter de compatibilidad
-        Swal.fire('Error', 'El carrito está vacío', 'warning');
+        this.showActionToast('warning', 'El carrito está vacío');
         return;
     }
 
+    const serviceWithoutProfessional = this.cartService.items().find(
+      (line) => line.item.tipo === 'SERVICIO' && !line.employee_id
+    );
+    if (serviceWithoutProfessional) {
+      this.showActionToast(
+        'warning',
+        'Selecciona una profesional',
+        `Indica quién realizó "${serviceWithoutProfessional.item.nombre}".`
+      );
+      return;
+    }
+
     // 1. VALIDACIÓN VISUAL EXTRA
-    if (this.selectedPayment === 'CREDITO' && this.selectedClientId() === ID_CONSUMIDOR_FINAL) {
-        Swal.fire('Acción Bloqueada', 'No puedes fiar a Consumidor Final. Selecciona un cliente real.', 'warning');
+    if (this.selectedPayment === 'CREDITO' && this.isFinalConsumer(this.selectedClientId())) {
+        this.showActionToast('warning', 'Selecciona una clienta', 'No se puede fiar a Consumidor Final.');
         return;
     }
 
     // 2. VALIDACIÓN DEL ABONO (Nueva)
     if (this.selectedPayment === 'CREDITO') {
         if (this.abonoAmount < 0) {
-            Swal.fire('Error', 'El abono no puede ser negativo', 'warning');
+            this.showActionToast('warning', 'El abono no puede ser negativo');
             return;
         }
         if (this.abonoAmount > this.grandTotal()) {
-            Swal.fire('Error', 'El abono no puede ser mayor al total', 'warning');
+            this.showActionToast('warning', 'El abono no puede superar el total');
             return;
         }
     }
@@ -191,14 +201,6 @@ export class CartDetailComponent implements OnInit {
       next: () => {
         
         // ÉXITO
-        Swal.fire({
-            title: '¡Venta Exitosa!',
-            text: this.selectedPayment === 'CREDITO' ? 'Crédito registrado correctamente.' : 'Venta cobrada.',
-            icon: 'success',
-            timer: 1500,
-            showConfirmButton: false
-        });
-
         // 4. GENERAR TICKET
         this.generarTicket();
       },
@@ -206,12 +208,29 @@ export class CartDetailComponent implements OnInit {
         this.isCharging.set(false);
         console.error('Error al cobrar:', err);
         if (err.message === 'NO_CREDIT_CF') {
-            Swal.fire('Error', 'No se permite Crédito a Consumidor Final.', 'error');
+            this.showActionToast('error', 'No se permite crédito a Consumidor Final');
         } else {
-            Swal.fire('Error', err.error?.error || 'No se pudo registrar la venta.', 'error');
+            this.showActionToast('error', 'No se pudo registrar la venta', err.error?.error);
         }
       }
     });
+  }
+
+  private showActionToast(
+    icon: 'error' | 'warning' | 'info',
+    title: string,
+    text?: string
+  ): void {
+    if (this.actionNoticeTimer) window.clearTimeout(this.actionNoticeTimer);
+    this.actionNotice.set({ icon, title, text });
+    this.actionNoticeTimer = window.setTimeout(
+      () => this.actionNotice.set(null),
+      icon === 'error' ? 4600 : 3400
+    );
+  }
+
+  noticeIcon(icon: 'error' | 'warning' | 'info'): string {
+    return icon === 'error' ? 'error_outline' : icon === 'warning' ? 'warning_amber' : 'info_outline';
   }
 
   generarTicket() {
@@ -228,7 +247,8 @@ export class CartDetailComponent implements OnInit {
         nombre: i.item.nombre,
         cantidad: i.cantidad,
         precio: i.precioVenta,
-        subtotal: i.subtotal
+        subtotal: i.subtotal,
+        profesional: i.employee_name || undefined
       })),
       total: Number(finalTotal) || 0,
       
@@ -240,13 +260,18 @@ export class CartDetailComponent implements OnInit {
       businessRuc: business.ruc,
       businessAddress: business.address,
       businessPhone: business.phone,
-      taxRate: this.taxRate()
+      taxRate: this.taxRate(),
+      statusMessage: this.selectedPayment === 'CREDITO'
+        ? 'Crédito registrado correctamente'
+        : 'Venta registrada correctamente'
     };
 
     this.dialog.open(TicketDialogComponent, {
       data: ticketData,
-      maxWidth: '380px',
-      panelClass: 'ticket-dialog'
+      width: '340px',
+      maxWidth: 'calc(100vw - 20px)',
+      maxHeight: 'calc(100dvh - 20px)',
+      panelClass: 'ticket-dialog-panel'
     });
 
     this.cartService.limpiarCarrito();
@@ -254,6 +279,11 @@ export class CartDetailComponent implements OnInit {
   }
 
   cerrar() { this.dialogRef.close(); }
+
+  private isFinalConsumer(id: string | null | undefined): boolean {
+    if (!id || id === ANONYMOUS_CLIENT_ID || id === 'temp-id') return true;
+    return this.clients().some((client) => client.id === id && client.cedula === '9999999999');
+  }
   
   eliminar(index: number) {
     const items = this.cartService.items();

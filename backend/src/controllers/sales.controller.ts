@@ -61,7 +61,11 @@ export const createSale = async (req: Request, res: Response) => {
                 name: String(item.item?.nombre || item.nombre_producto || item.nombre || '').trim() || 'Item',
                 quantity,
                 unit: fromCents(unitCents),
-                subtotal: fromCents(subtotalCents)
+                subtotal: fromCents(subtotalCents),
+                employeeId: item.employee_id === null || item.employee_id === undefined
+                    ? null
+                    : String(item.employee_id).trim() || null,
+                itemType: ''
             };
         });
         const totalCents = toCents(total, 'total');
@@ -85,17 +89,56 @@ export const createSale = async (req: Request, res: Response) => {
         }
         await enforceCashPolicyForFinancialOperation(client);
 
+        const itemIds = [...new Set(normalizedItems.map((item) => item.id))];
+        const itemTypesResult = await client.query(
+            `SELECT id::text AS id, tipo FROM items WHERE id::text = ANY($1::text[])`,
+            [itemIds]
+        );
+        const itemTypes = new Map(itemTypesResult.rows.map((row) => [String(row.id), String(row.tipo || '').toUpperCase()]));
+        if (itemTypes.size !== itemIds.length) throw new FinancialError(400, 'Uno o más artículos no existen');
+        for (const item of normalizedItems) {
+            item.itemType = itemTypes.get(item.id) || '';
+            if (item.itemType === 'SERVICIO' && !item.employeeId) {
+                throw new FinancialError(400, `Selecciona la profesional que realizó "${item.name}"`);
+            }
+        }
+        const employeeIds = [...new Set(normalizedItems.map((item) => item.employeeId).filter((id): id is string => Boolean(id)))];
+        if (employeeIds.length > 0) {
+            const employeesResult = await client.query(
+                `SELECT id::text AS id FROM employees WHERE active = true AND id::text = ANY($1::text[])`,
+                [employeeIds]
+            );
+            const validEmployeeIds = new Set(employeesResult.rows.map((row) => String(row.id)));
+            if (employeeIds.some((id) => !validEmployeeIds.has(id))) {
+                throw new FinancialError(400, 'La profesional seleccionada no existe o está inactiva');
+            }
+        }
+
         let clientNombre: string | null = null;
         let clientCedula: string | null = null;
         let validClientId: string | null = null;
-        if (client_id) {
+        if (client_id && client_id !== 'anon') {
             validClientId = requireUuid(client_id, 'client_id');
-            const { rows } = await client.query('SELECT nombre, cedula FROM clients WHERE id = $1', [validClientId]);
+            const { rows } = await client.query('SELECT id, nombre, cedula FROM clients WHERE id = $1', [validClientId]);
             if (!rows[0]) throw new FinancialError(400, 'Cliente no encontrado');
             clientNombre = rows[0].nombre;
             clientCedula = rows[0].cedula || null;
+        } else {
+            const { rows } = await client.query(
+                `SELECT id, nombre, cedula
+                 FROM clients
+                 WHERE cedula = '9999999999'
+                 ORDER BY created_at ASC
+                 LIMIT 1`
+            );
+            if (!rows[0]) {
+                throw new FinancialError(409, 'No está configurado el cliente Consumidor Final');
+            }
+            validClientId = String(rows[0].id);
+            clientNombre = rows[0].nombre || 'Consumidor Final';
+            clientCedula = rows[0].cedula;
         }
-        if (method === 'CREDITO' && (!validClientId || validClientId === '51ba64a6-8b6a-4a4b-a70e-1f4042c1f32d')) {
+        if (method === 'CREDITO' && (!validClientId || clientCedula === '9999999999')) {
             throw new FinancialError(400, 'Las ventas a credito requieren un cliente identificado');
         }
         const balanceCents = totalCents - initialPaymentCents;
@@ -115,11 +158,11 @@ export const createSale = async (req: Request, res: Response) => {
         const saleResult = await client.query(saleQuery, saleValues);
         const saleId = saleResult.rows[0].id;
         const itemQuery = `
-            INSERT INTO sale_details (sale_id, item_id, nombre_producto, cantidad, precio_unitario, subtotal)
-            VALUES ($1, $2, $3, $4, $5, $6)
+            INSERT INTO sale_details (sale_id, item_id, nombre_producto, cantidad, precio_unitario, subtotal, employee_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
         `;
         for (const item of normalizedItems) {
-            await client.query(itemQuery, [saleId, item.id, item.name, item.quantity, item.unit, item.subtotal]);
+            await client.query(itemQuery, [saleId, item.id, item.name, item.quantity, item.unit, item.subtotal, item.employeeId]);
         }
         if (initialPaymentCents > 0) {
             const receiptMethod = method === 'CREDITO' ? 'EFECTIVO' : parseReceiptMethod(method);
@@ -391,9 +434,12 @@ export const getSaleWithDetails = async (req: Request, res: Response) => {
                 sd.cantidad,
                 sd.precio_unitario,
                 sd.subtotal,
-                i.tipo AS item_tipo
+                i.tipo AS item_tipo,
+                sd.employee_id,
+                employee.nombre AS employee_name
             FROM sale_details sd
             LEFT JOIN items i ON i.id = sd.item_id
+            LEFT JOIN employees employee ON employee.id = sd.employee_id
             WHERE sd.sale_id = $1
             ORDER BY sd.created_at ASC
         `;
@@ -424,9 +470,10 @@ export const getSaleDetailsBatch = async (req: Request, res: Response) => {
         const { rows } = await pool.query(
             `SELECT sd.sale_id, sd.id, sd.item_id, sd.nombre_producto,
                     sd.cantidad, sd.precio_unitario, sd.subtotal,
-                    i.tipo AS item_tipo
+                    i.tipo AS item_tipo, sd.employee_id, employee.nombre AS employee_name
              FROM sale_details sd
              LEFT JOIN items i ON i.id = sd.item_id
+             LEFT JOIN employees employee ON employee.id = sd.employee_id
              WHERE sd.sale_id = ANY($1::uuid[])
              ORDER BY sd.sale_id, sd.created_at ASC`,
             [validIds]

@@ -1,10 +1,16 @@
 <div class="ticket-wrapper">
+  @if (statusVisible() && data.statusMessage) {
+    <div class="ticket-success" role="status" aria-live="polite">
+      <span class="success-icon">✓</span>
+      <span><strong>{{ data.statusMessage }}</strong><small>El comprobante está listo.</small></span>
+    </div>
+  }
   <div class="controls no-print">
     <button mat-stroked-button color="primary" (click)="imprimir()">Imprimir</button>
     <button mat-button (click)="cerrar()">Cerrar</button>
   </div>
 
-  <div class="ticket-paper">
+  <div class="ticket-paper" id="printable-area" #ticketPaper>
     <div class="header">
       <div class="brand">{{ data.businessName || 'Carmita Villegas - Salón de Belleza' }}</div>
       <div class="text">RUC: {{ data.businessRuc || '1799999999001' }}</div>
@@ -41,7 +47,10 @@
       @for (item of data.items; track item) {
         <div class="table-body">
           <span class="qty">{{ item.cantidad }}</span>
-          <span class="desc">{{ item.nombre }}</span>
+          <span class="desc">
+            <span class="item-name">{{ item.nombre }}</span>
+            @if (item.profesional) {<small class="item-professional">Atendió: {{ item.profesional }}</small>}
+          </span>
           <span class="price">{{ item.precio | number:'1.2-2' }}</span>
           <span class="total">{{ item.subtotal | number:'1.2-2' }}</span>
         </div>

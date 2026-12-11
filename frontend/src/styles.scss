@@ -595,7 +595,106 @@ div.cdk-overlay-pane:has(.custom-scroll-panel) {
 
 /* SweetAlert2 por encima de modales de Material */
 .swal2-container {
-  z-index: 100000 !important;
+  z-index: 2147483000 !important;
+}
+
+.swal2-popup {
+  position: relative;
+  z-index: 2147483001 !important;
+}
+
+/* Avisos compactos del flujo de cobro, siempre por encima de los diálogos. */
+.pos-action-toast.swal2-container {
+  z-index: 2147483646 !important;
+  padding: max(12px, env(safe-area-inset-top)) 12px 0 !important;
+  pointer-events: none !important;
+}
+
+.pos-action-toast .pos-action-toast__popup {
+  width: min(92vw, 390px) !important;
+  min-height: 58px !important;
+  margin: 0 auto !important;
+  padding: 10px 14px !important;
+  border: 1px solid rgba(78, 18, 52, 0.12) !important;
+  border-radius: 14px !important;
+  background: rgba(255, 252, 250, 0.98) !important;
+  box-shadow: 0 14px 36px rgba(45, 12, 32, 0.22) !important;
+  pointer-events: auto !important;
+}
+
+.pos-action-toast .swal2-title {
+  margin: 0 !important;
+  color: #3e142f !important;
+  font-size: 0.92rem !important;
+  font-weight: 750 !important;
+  line-height: 1.25 !important;
+}
+
+.pos-action-toast .swal2-html-container {
+  margin: 3px 0 0 !important;
+  color: #6f5b68 !important;
+  font-size: 0.78rem !important;
+  line-height: 1.3 !important;
+}
+
+.pos-action-toast .swal2-icon {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  margin: 0 10px 0 0 !important;
+  font-size: 0.58rem !important;
+}
+
+.pos-action-toast .swal2-timer-progress-bar {
+  background: rgba(116, 27, 75, 0.48) !important;
+}
+
+/* Superficies de los flujos de venta: sin anchos forzados ni scroll doble. */
+.price-dialog-panel .mat-mdc-dialog-surface,
+.checkout-dialog-panel .mat-mdc-dialog-surface {
+  overflow: hidden !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow: 0 24px 70px rgba(43, 14, 32, .28) !important;
+}
+
+.ticket-dialog-panel,
+.ticket-dialog-panel .mat-mdc-dialog-container,
+.ticket-dialog-panel .mat-mdc-dialog-surface {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.ticket-dialog-panel .mat-mdc-dialog-surface {
+  overflow: visible !important;
+}
+
+.checkout-dialog-panel { width: min(760px, calc(100vw - 32px)) !important; }
+.price-dialog-panel { width: min(560px, calc(100vw - 24px)) !important; }
+.ticket-dialog-panel {
+  width: min(340px, calc(100vw - 20px)) !important;
+  max-width: min(340px, calc(100vw - 20px)) !important;
+}
+
+@media print {
+  .cdk-overlay-backdrop,
+  .ticket-success,
+  .ticket-dialog-panel .controls,
+  .ticket-dialog-panel .no-print {
+    display: none !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .checkout-dialog-panel {
+    width: calc(100vw - 12px) !important;
+    max-width: calc(100vw - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
+  }
+  .checkout-dialog-panel .mat-mdc-dialog-surface { border-radius: 18px !important; }
 }
 
 /* =========================================================
@@ -630,5 +729,19 @@ body {
 
   .mat-mdc-dialog-content {
     max-height: calc(90vh - 120px) !important;
+  }
+}
+
+/* El checkout necesita aprovechar toda la altura útil para no ocultar Cobrar. */
+@media (max-width: 680px) {
+  .checkout-dialog-panel.mat-mdc-dialog-panel {
+    width: calc(100vw - 12px) !important;
+    max-width: calc(100vw - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
+    margin: 0 !important;
+  }
+
+  .checkout-dialog-panel .mat-mdc-dialog-surface {
+    max-height: calc(100dvh - 12px) !important;
   }
 }

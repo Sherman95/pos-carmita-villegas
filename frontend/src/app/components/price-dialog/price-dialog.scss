@@ -84,6 +84,13 @@
       }
     }
   }
+  .professional-field { width: 100%; }
+  .field-error { color: #b42318; }
+  .professional-help {
+    display: flex; align-items: center; gap: 6px;
+    margin: -12px 2px 0; color: #746575; font-size: .78rem; line-height: 1.4;
+    mat-icon { width: 16px; height: 16px; font-size: 16px; color: #8a3c6b; }
+  }
 }
 
 // BOTONES
@@ -115,4 +122,86 @@ input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* Distribución adaptable del registro de servicio */
+:host { display: block; min-width: 0; }
+
+.dialog-container {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #fffdfd;
+}
+
+.dialog-header {
+  min-height: 72px;
+  margin: 0;
+  padding: 18px 22px;
+  border-bottom: 1px solid #f0e3e9;
+  background: linear-gradient(135deg, #fff, #fbf1f5);
+}
+
+.dialog-content {
+  gap: 16px;
+  max-height: min(62vh, 520px);
+  padding: 20px 22px 12px !important;
+}
+
+.dialog-content .product-summary {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 15px;
+}
+
+.dialog-content .product-summary .icon-box { flex: 0 0 48px; }
+.dialog-content .product-summary .info { min-width: 0; }
+.dialog-content .product-summary .info .name { overflow-wrap: anywhere; }
+
+.entry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(220px, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.dialog-content .price-input-wrapper .huge-input,
+.professional-field { width: 100%; }
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: minmax(110px, .7fr) minmax(180px, 1.3fr);
+  gap: 10px;
+  margin: 0;
+  padding: 14px 22px 20px;
+  background: #fff;
+}
+
+.dialog-actions .btn-cancel,
+.dialog-actions .btn-confirm {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 13px;
+  font-size: .92rem;
+}
+
+.dialog-actions .btn-cancel { color: #624b59; border-color: #decdd5; }
+.dialog-actions .btn-confirm { height: 48px; padding: 0 16px; border-radius: 13px; }
+
+@media (max-width: 600px) {
+  .dialog-header { min-height: 62px; padding: 14px 16px; }
+  .dialog-header span { font-size: 1.18rem; }
+  .dialog-content { max-height: calc(100dvh - 190px); padding: 14px 16px 8px !important; }
+  .entry-grid { grid-template-columns: 1fr; gap: 2px; }
+  .dialog-content .price-input-wrapper .huge-input { font-size: 1.2rem; }
+  .professional-help { margin-top: -8px !important; }
+  .dialog-actions { padding: 12px 16px max(16px, env(safe-area-inset-bottom)); grid-template-columns: .8fr 1.2fr; }
+  .dialog-actions .btn-confirm { font-size: .82rem; }
+}
+
+@media (max-width: 360px) {
+  .dialog-actions { grid-template-columns: 1fr; }
+  .dialog-actions .btn-cancel { order: 2; }
 }
