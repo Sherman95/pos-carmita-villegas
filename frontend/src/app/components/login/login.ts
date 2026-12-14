@@ -63,7 +63,7 @@ export class LoginComponent implements OnDestroy {
         this.cdr.detectChanges();
         this.navigationTimer = setTimeout(() => {
           this.navigateAfterWelcome(user.must_change_password ? '/profile' : returnUrl);
-        }, 1450);
+        }, 720);
       },
       error: (err) => {
         this.loading = false;

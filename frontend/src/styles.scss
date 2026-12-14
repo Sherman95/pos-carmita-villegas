@@ -86,28 +86,6 @@ body {
 
 ::selection { color: #fff; background: var(--brand-accent); }
 
-::view-transition-old(root) {
-  animation: .14s ease-out both pos-view-out;
-}
-
-::view-transition-new(root) {
-  animation: .2s ease-out both pos-view-in;
-}
-
-@keyframes pos-view-out {
-  to { opacity: 0; }
-}
-
-@keyframes pos-view-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation-duration: .01ms; animation-delay: 0ms; }
-}
-
 :focus-visible {
   outline: 3px solid rgba(138, 60, 107, 0.24);
   outline-offset: 2px;
@@ -256,11 +234,11 @@ html { scroll-behavior: smooth; }
 /* Fallback y entrada de cada componente cargado por el router. */
 .page-content > router-outlet + * {
   display: block;
-  animation: pos-page-reveal var(--motion-emphasized) var(--motion-ease-out) both;
+  animation: pos-page-reveal 180ms var(--motion-ease-out) both;
 }
 
 @keyframes pos-page-reveal {
-  from { opacity: 0; transform: translateY(3px); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
   to { opacity: 1; transform: none; }
 }
 
@@ -508,7 +486,8 @@ div.cdk-overlay-pane:has(.custom-scroll-panel) {
   border-radius: 15px !important; /* Bordes redondos en cada ítem */
   padding: 0 15px !important;
   border: 1px solid transparent !important; /* Preparar para hover */
-  transition: all 0.2s ease !important; /* Animación suave */
+  transition: background-color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease !important;
 }
 
 /* Efecto Hover (Al pasar el mouse o dedo) */

@@ -411,7 +411,9 @@
   background:
     radial-gradient(circle at 50% 42%, rgba(174, 86, 123, .34), transparent 31%),
     linear-gradient(135deg, #260918 0%, #4a1230 48%, #6d2448 100%);
-  animation: transitionCurtainIn .42s cubic-bezier(.22,.8,.24,1) both;
+  contain: layout paint;
+  animation: transitionCurtainIn .24s cubic-bezier(.22,.8,.24,1) both;
+  will-change: opacity;
 }
 
 .login-transition::before {
@@ -424,7 +426,6 @@
     linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
   background-size: 54px 54px;
   mask-image: radial-gradient(circle at center, #000, transparent 72%);
-  animation: transitionGrid 1.45s ease-out both;
 }
 
 .transition-aura {
@@ -433,8 +434,8 @@
   border-radius: 50%;
   pointer-events: none;
 }
-.aura-one { width: min(70vw, 760px); aspect-ratio: 1; animation: auraOne 1.45s ease-out both; }
-.aura-two { width: min(48vw, 500px); aspect-ratio: 1; animation: auraTwo 1.45s ease-out both; }
+.aura-one { width: min(70vw, 760px); aspect-ratio: 1; opacity: .72; }
+.aura-two { width: min(48vw, 500px); aspect-ratio: 1; opacity: .48; }
 
 .transition-monogram {
   position: absolute;
@@ -444,7 +445,6 @@
   font: 500 clamp(13rem, 35vw, 34rem)/.8 Georgia, serif;
   letter-spacing: -.14em;
   user-select: none;
-  animation: monogramReveal 1.1s ease-out both;
 }
 
 .transition-content {
@@ -454,7 +454,8 @@
   justify-items: center;
   width: min(100%, 580px);
   text-align: center;
-  animation: transitionContentIn .7s .16s cubic-bezier(.22,.8,.24,1) both;
+  animation: transitionContentIn .42s .06s cubic-bezier(.22,.8,.24,1) both;
+  will-change: opacity, transform;
 }
 
 .transition-logo-wrap {
@@ -466,8 +467,8 @@
   margin-bottom: 28px;
 }
 .transition-ring { position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; }
-.ring-one { animation: ringBloom 1.1s .18s ease-out both; }
-.ring-two { inset: 12px; border-color: rgba(238,178,202,.28); animation: ringBloom 1s .3s ease-out both reverse; }
+.ring-one { opacity: .8; }
+.ring-two { inset: 12px; border-color: rgba(238,178,202,.28); opacity: .65; }
 .transition-logo {
   display: grid;
   place-items: center;
@@ -478,7 +479,6 @@
   border-radius: 24px;
   background: rgba(255,255,255,.94);
   box-shadow: 0 22px 48px rgba(15,2,9,.28);
-  backdrop-filter: blur(12px);
 }
 .transition-logo img { width: 76px; height: 76px; object-fit: contain; }
 .transition-logo mat-icon { width: 34px; height: 34px; color: #641d40; font-size: 34px; }
@@ -495,7 +495,7 @@
   background: #f2c6d7;
   color: #50142f;
   box-shadow: 0 7px 16px rgba(19,3,11,.25);
-  animation: successPop .5s .62s cubic-bezier(.2,1.4,.3,1) both;
+  animation: successPop .3s .2s cubic-bezier(.2,1.2,.3,1) both;
 }
 .success-mark mat-icon { width: 18px; height: 18px; font-size: 18px; font-weight: 800; }
 .transition-eyebrow { color: #efb9cf; font-size: .64rem; font-weight: 850; letter-spacing: .2em; text-transform: uppercase; }
@@ -509,16 +509,11 @@
   border-radius: 999px;
   background: rgba(255,255,255,.13);
 }
-.transition-progress span { display: block; width: 100%; height: 100%; transform-origin: left; background: linear-gradient(90deg, #d990ad, #fff1f6); animation: progressFill 1.15s .2s cubic-bezier(.2,.75,.3,1) both; }
+.transition-progress span { display: block; width: 100%; height: 100%; transform-origin: left; background: linear-gradient(90deg, #d990ad, #fff1f6); animation: progressFill .6s .08s cubic-bezier(.2,.75,.3,1) both; will-change: transform; }
 
-@keyframes transitionCurtainIn { from { opacity: 0; clip-path: inset(50% 0 50%); } to { opacity: 1; clip-path: inset(0); } }
-@keyframes transitionContentIn { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes transitionGrid { from { opacity: 0; transform: scale(1.08); } to { opacity: .16; transform: none; } }
-@keyframes auraOne { from { opacity: 0; transform: scale(.55) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
-@keyframes auraTwo { from { opacity: 0; transform: scale(1.4) rotate(15deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
-@keyframes ringBloom { from { opacity: 0; transform: scale(.55) rotate(-25deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes transitionCurtainIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes transitionContentIn { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes successPop { from { opacity: 0; transform: scale(.35) rotate(-18deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
-@keyframes monogramReveal { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 @keyframes progressFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 600px) {

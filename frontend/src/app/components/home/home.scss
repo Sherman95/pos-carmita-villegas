@@ -99,7 +99,7 @@ $color-bg: #f5f6f8;
     padding: 15px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.03);
     cursor: pointer;
-    transition: all 0.2s ease-in-out;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     border: 1px solid rgba(0,0,0,0.02);
     
     display: flex;
