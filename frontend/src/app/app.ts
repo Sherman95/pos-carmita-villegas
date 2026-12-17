@@ -42,4 +42,8 @@ export class App implements OnInit {
   get isAuthenticated(): boolean {
     return this.authService.currentUser() !== null;
   }
+
+  get isLoginTransitionActive(): boolean {
+    return this.authService.loginTransitionActive();
+  }
 }

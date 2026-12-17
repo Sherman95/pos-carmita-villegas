@@ -29,6 +29,7 @@ export class AuthService {
   private apiUrl = `${environment.apiBaseUrl}/api/auth`;
 
   currentUser = signal<LoginResponse['user'] | null>(this.getStoredUser());
+  readonly loginTransitionActive = signal(false);
 
   constructor(private http: HttpClient) {}
 
@@ -46,10 +47,15 @@ export class AuthService {
   }
 
   logout() {
+    this.loginTransitionActive.set(false);
     this.revokePushSubscription();
     localStorage.removeItem('token');
     localStorage.removeItem('currentUser');
     this.currentUser.set(null);
+  }
+
+  setLoginTransitionActive(active: boolean): void {
+    this.loginTransitionActive.set(active);
   }
 
   private revokePushSubscription(): void {

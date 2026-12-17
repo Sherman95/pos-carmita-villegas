@@ -401,8 +401,9 @@
 /* Transición posterior a la autenticación. */
 .login-transition {
   position: fixed;
-  z-index: 10000;
+  z-index: 2147483000;
   inset: 0;
+  isolation: isolate;
   display: grid;
   place-items: center;
   overflow: hidden;

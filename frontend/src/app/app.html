@@ -11,10 +11,10 @@
       <router-outlet></router-outlet>
     </div>
 
-    @if (isAuthenticated) {
+    @if (isAuthenticated && !isLoginTransitionActive) {
       <app-cart-footer></app-cart-footer>
     }
-    @if (isAuthenticated) {
+    @if (isAuthenticated && !isLoginTransitionActive) {
       <app-navigation (toggleMenu)="sidenav.toggle()"></app-navigation>
     }
   </mat-sidenav-content>

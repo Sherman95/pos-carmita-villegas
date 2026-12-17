@@ -54,18 +54,21 @@ export class LoginComponent implements OnDestroy {
     
     this.loading = true;
     this.error = '';
+    this.auth.setLoginTransitionActive(false);
     
     this.auth.login(username, password).subscribe({
       next: ({ user }) => {
         const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'), '/');
         this.welcomeName = this.formatWelcomeName(user?.username || username);
         this.loginSuccess = true;
+        this.auth.setLoginTransitionActive(true);
         this.cdr.detectChanges();
         this.navigationTimer = setTimeout(() => {
           this.navigateAfterWelcome(user.must_change_password ? '/profile' : returnUrl);
         }, 720);
       },
       error: (err) => {
+        this.auth.setLoginTransitionActive(false);
         this.loading = false;
         // Mensaje de error más amigable
         this.error = err?.error?.error || 'Credenciales incorrectas. Verifica tus datos.';
@@ -76,6 +79,7 @@ export class LoginComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     if (this.navigationTimer) clearTimeout(this.navigationTimer);
+    this.auth.setLoginTransitionActive(false);
   }
 
   private formatWelcomeName(value: string): string {
